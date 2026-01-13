@@ -325,6 +325,55 @@ LAYOUTS = {
         "z": e.KEY_SLASH,
     },
 }
+LAYOUTS["programmer-dvorak"] = LAYOUTS["dvorak"]
+
+# Programmer Dvorak mapping derived from dvp_complete_mapping.txt.
+PROGRAMMER_DVORAK_CHAR_MAP = {
+    "!": (e.KEY_MINUS, False),
+    '"': (e.KEY_Z, True),
+    "#": (e.KEY_EQUAL, False),
+    "$": (e.KEY_GRAVE, False),
+    "%": (e.KEY_1, True),
+    "&": (e.KEY_1, False),
+    "'": (e.KEY_Z, False),
+    "(": (e.KEY_5, False),
+    ")": (e.KEY_8, False),
+    "*": (e.KEY_7, False),
+    "+": (e.KEY_9, False),
+    ",": (e.KEY_W, False),
+    "-": (e.KEY_APOSTROPHE, False),
+    ".": (e.KEY_E, False),
+    "/": (e.KEY_LEFTBRACE, False),
+    "0": (e.KEY_7, True),
+    "1": (e.KEY_5, True),
+    "2": (e.KEY_8, True),
+    "3": (e.KEY_4, True),
+    "4": (e.KEY_9, True),
+    "5": (e.KEY_3, True),
+    "6": (e.KEY_0, True),
+    "7": (e.KEY_2, True),
+    "8": (e.KEY_MINUS, True),
+    "9": (e.KEY_6, True),
+    ":": (e.KEY_Q, True),
+    ";": (e.KEY_Q, False),
+    "=": (e.KEY_6, False),
+    ">": (e.KEY_E, True),
+    "?": (e.KEY_LEFTBRACE, True),
+    "@": (e.KEY_RIGHTBRACE, False),
+    "[": (e.KEY_2, False),
+    "\\": (e.KEY_BACKSLASH, False),
+    "]": (e.KEY_0, False),
+    "^": (e.KEY_RIGHTBRACE, True),
+    "_": (e.KEY_APOSTROPHE, True),
+    "`": (e.KEY_EQUAL, True),
+    "{": (e.KEY_3, False),
+    "}": (e.KEY_4, False),
+    "~": (e.KEY_GRAVE, True),
+}
+
+CHAR_LAYOUTS = {
+    "programmer-dvorak": PROGRAMMER_DVORAK_CHAR_MAP,
+}
 
 KEYCODE_TO_KEY = dict(
     zip(LAYOUTS[DEFAULT_LAYOUT].values(), LAYOUTS[DEFAULT_LAYOUT].keys())
@@ -348,6 +397,7 @@ class KeyboardEmulation(GenericKeyboardEmulation):
         # Initialize UInput with all keys available
         self._res = util.find_ecodes_by_regex(r"KEY_.*")
         self._ui = UInput(self._res)
+        self._CHAR_TO_KEYCODE = {}
 
         # Check that ibus or fcitx5 is running
         if not any(p.name() in ["ibus-daemon", "fcitx5"] for p in process_iter()):
@@ -359,9 +409,18 @@ class KeyboardEmulation(GenericKeyboardEmulation):
         if layout not in LAYOUTS:
             log.warning(f"Layout {layout} not supported. Falling back to qwerty.")
         self._KEY_TO_KEYCODE = LAYOUTS.get(layout, LAYOUTS[DEFAULT_LAYOUT])
+        shift_keycode = self._KEY_TO_KEYCODE["shift_l"]
+        char_layout = CHAR_LAYOUTS.get(layout, {})
+        self._CHAR_TO_KEYCODE = {
+            char: (keycode, [shift_keycode] if needs_shift else [])
+            for char, (keycode, needs_shift) in char_layout.items()
+        }
 
     def _get_key(self, key):
         """Helper function to get the keycode and potential shift key for uppercase."""
+        mapping = self._CHAR_TO_KEYCODE.get(key)
+        if mapping is not None:
+            return mapping
         if key in self._KEY_TO_KEYCODE:
             return (self._KEY_TO_KEYCODE[key], [])
         elif key.lower() in self._KEY_TO_KEYCODE:

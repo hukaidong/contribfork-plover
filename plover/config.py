@@ -428,7 +428,14 @@ class Config:
             ),
             choice_option(
                 "keyboard_layout",
-                ("qwerty", "qwertz", "colemak", "colemak-dh", "dvorak"),
+                (
+                    "qwerty",
+                    "qwertz",
+                    "colemak",
+                    "colemak-dh",
+                    "dvorak",
+                    "programmer-dvorak",
+                ),
                 OUTPUT_CONFIG_SECTION,
             ),
             # Logging.
